@@ -46,7 +46,7 @@ button,select{font:inherit}button{cursor:pointer;border:0;min-height:48px;border
 .hf{display:inline-block;color:#fff;-webkit-text-stroke:.16em #ff6a1a;paint-order:stroke fill;animation:gel .7s cubic-bezier(.2,1.6,.4,1) both;rotate:var(--a)}
 .hf.m{-webkit-text-stroke-color:#1d86ee}
 @keyframes gel{from{transform:translateY(-90px) scale(.3);opacity:0}}
-#menu .slogan{margin:clamp(14px,2.6vh,26px) auto 0;text-align:center;font-weight:700;font-size:clamp(17px,2vw,27px);color:#6b2a10;text-shadow:0 1px 0 #fff8}
+body{user-select:none;-webkit-user-select:none}#menu .slogan{margin:clamp(14px,2.6vh,26px) auto 0;text-align:center;font-weight:700;font-size:clamp(17px,2vw,27px);color:#6b2a10;text-shadow:0 1px 0 #fff8}
 #hepsi{margin:auto auto 14px;font-size:clamp(26px,3vw,42px);font-weight:800;color:#4a1a00;padding:10px 46px 12px;border-radius:99px;background:linear-gradient(#ffe777,#ffc02e);border:5px solid #fffdf5;box-shadow:0 8px 0 #c9670c,0 18px 30px #7a2a0e66,inset 0 3px 0 #fff9;animation:nabiz 1.7s ease-in-out infinite}
 #hepsi:active{translate:0 6px;box-shadow:0 2px 0 #c9670c}
 @keyframes nabiz{50%{transform:scale(1.05)}}
@@ -67,10 +67,10 @@ button,select{font:inherit}button{cursor:pointer;border:0;min-height:48px;border
 .kapi::after{content:"";position:absolute;top:50%;width:min(26vh,20vw);aspect-ratio:1;border-radius:50%;border:16px solid #fffdf5;translate:0 -50%}.kapi.a{overflow:hidden}.kapi.b{overflow:hidden}.kapi.a::after{right:calc(min(26vh,20vw)/-2)}.kapi.b::after{left:calc(min(26vh,20vw)/-2)}
 #yukle{position:fixed;inset:0;display:grid;place-items:center;background:#8edcffee;font-size:30px;font-weight:800;text-align:center;padding:20px}
 @media(prefers-reduced-motion:reduce){#menu *,.kapi{animation:none!important;transition:none!important}#kapak i{display:none}}
-@media(max-width:820px){#izgara{grid-template-columns:repeat(2,minmax(0,1fr))}#izgara button:first-child{grid-column:1/-1}#hepsi{margin-top:auto}}
+@media(max-width:940px){#izgara{grid-template-columns:repeat(2,minmax(0,1fr))}#izgara button:first-child{grid-column:1/-1}#izgara button:first-child img{height:auto;aspect-ratio:2/1;object-position:50% 38%}#hepsi{margin-top:auto}}
 #menu>*{flex:none}#kapak{flex:none}
 @media(max-aspect-ratio:1/1){#menu{background:#c3cfe0}#kapak{background:linear-gradient(#8fa9cf,#f3d5b4 60%)}#kapak img{width:150%;left:-25%;height:auto;top:9vh;-webkit-mask:linear-gradient(#0000,#000 18%,#000 82%,#0000);mask:linear-gradient(#0000,#000 18%,#000 82%,#0000)}#menu .slogan{margin-bottom:max(30vh,56vw)}}
-@media(max-width:820px){#saat{width:70px;height:70px}#saat b{width:44px;height:44px;font-size:20px}#baslik{top:90px}#alt button{padding:6px 12px}}
+@media(max-width:940px){#saat{width:70px;height:70px}#saat b{width:44px;height:44px;font-size:20px}#baslik{top:90px}#alt button{padding:6px 12px}}
 </style>
 </head>
 <body>
@@ -457,7 +457,7 @@ function ilerle(){
   else if(D.durum==='final'){D.no=0;oyuncular.forEach(o=>o.kupa=0);kupaCiz();hazirlik()}
 }
 function menuyeDon(m){Kamera.dur();window.speechSynthesis?.cancel();D.durum='menu';$('menu').hidden=false;$('oyunArayuz').hidden=true;$('yukle').hidden=true;if(m){$('hata').textContent=m;$('hata').hidden=false}}
-const HATA={NotAllowedError:'Kamera izni verilmedi. Adres çubuğundaki kamera simgesinden izin verip tekrar dene.',NotFoundError:'Kamera bulunamadı. Kamerayı takıp tekrar dene.',NotReadableError:'Kamerayı başka bir program kullanıyor. Onu kapatıp tekrar dene.',guvensiz:'Bu tarayıcı burada kameraya izin vermiyor. Dosyayı bilgisayarda Chrome veya Edge ile aç.',model:'Vücut tanıma modeli indirilemedi. İnternet bağlantını kontrol edip tekrar dene.'};
+const HATA={NotAllowedError:'Kamera açılamadı. Siteyi Chrome, Edge veya Safari ile aç ve çıkan soruda kameraya izin ver.',NotFoundError:'Kamera bulunamadı. Kamerayı takıp tekrar dene.',NotReadableError:'Kamerayı başka bir program kullanıyor. Onu kapatıp tekrar dene.',guvensiz:'Bu tarayıcı burada kameraya izin vermiyor. Dosyayı bilgisayarda Chrome veya Edge ile aç.',model:'Vücut tanıma modeli indirilemedi. İnternet bağlantını kontrol edip tekrar dene.'};
 async function basla(sira,sahte){
   sc??=new(window.AudioContext||webkitAudioContext)();sc.resume();$('hata').hidden=true;
   oyuncular.forEach(o=>{o.takip.sifirHepsi();o.takip.sahte=sahte;o.kupa=0;o.iskelet={};o.bot={}});D.sahte=sahte;D.sira=sira;D.no=0;
