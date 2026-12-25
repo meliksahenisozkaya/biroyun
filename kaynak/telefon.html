@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Oyun Kamerası</title>
+<meta name="theme-color" content="#2a1a4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/telefon.webmanifest"><link rel="icon" href="/gorsel/simge.png"><link rel="apple-touch-icon" href="/gorsel/simge.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#2a1a4a;color:#fff;font:600 18px/1.4 "Baloo 2",system-ui,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button,input{font:inherit}button{border:0;border-radius:99px;min-height:54px;padding:8px 28px;font-weight:800;cursor:pointer}
+#giris{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;background:linear-gradient(#2a1a4a55,#2a1a4acc 45%,#2a1a4a 78%),url(/gorsel/kapak.jpg) center 20%/cover}
+#giris h1{margin:auto 0 0;font-size:42px;line-height:1;font-weight:800;text-shadow:0 3px 0 #2a1a4a,0 0 16px #2a1a4a}
+#giris p{margin:0;max-width:440px}
+#kod{width:230px;min-height:66px;border:0;border-radius:18px;text-align:center;font-size:38px;font-weight:800;letter-spacing:.08em;color:#e2550c;background:#fffdf5;user-select:text;-webkit-user-select:text}
+#basla{background:linear-gradient(#ffe777,#ffc02e);color:#4a1a00;font-size:25px;min-height:64px;padding:8px 44px}
+#hata{background:#fff0ea;color:#7a1a00;border-radius:14px;padding:10px 16px}
+#cekim{position:fixed;inset:0;background:#000}
+#cekim video,#cekim canvas{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
+#durum{position:absolute;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);background:#2a1a4ae0;border-radius:99px;padding:7px 20px;white-space:nowrap;font-weight:700}
+#durum.iyi{background:#1f7a2eee}#durum.kotu{background:#b3261eee}
+#cevir{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;padding:0 20px}#cevir b{display:inline-block;background:#ffd23f;color:#2a1a4a;border-radius:22px;padding:14px 24px;font-size:25px;line-height:1.15}
+#dugme{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}#dugme button{background:#fffdf5e8;color:#2a1a4a;min-height:48px;padding:6px 22px}
+</style>
+</head>
+<body>
+<main id="giris">
+  <h1>Oyun Kamerası</h1>
+  <p>Bu telefon tahtadaki oyunun kamerası olacak. Tahtada yazan 6 haneli kodu gir.</p>
+  <input id="kod" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000 000" aria-label="Tahtadaki kod">
+  <p id="hata" hidden></p>
+  <button id="basla">Bağlan</button>
+  <p style="font-size:15px">Görüntü telefondan çıkmaz ve kaydedilmez. Tahtaya yalnızca hareket noktaları gider.</p>
+</main>
+<div id="cekim" hidden><video id="video" playsinline muted></video><canvas id="ust"></canvas><div id="durum" role="status">Hazırlanıyor</div><div id="cevir" hidden><b>Telefonu yan çevir</b></div><div id="dugme"><button id="degis">Kamerayı değiştir</button><button id="kes">Bitir</button></div></div>
+<script>
+const $=id=>document.getElementById(id),POSE='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const S={ws:null,oda:'',yon:'environment',akis:null,model:null,sonuc:[null,null],tur:0,acik:false,oyun:'',tahta:true,dene:0,kimlik:Math.random().toString(36).slice(2)+Date.now()};
+const RENK=['#ff8a24','#2aa8ff'],AD=['Tilki','Fil'],CIZ=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+const h=location.hash.slice(1).replace(/\D/g,'');if(h.length===6)$('kod').value=h.slice(0,3)+' '+h.slice(3);
+addEventListener('hashchange',()=>location.reload());
+function hata(m){bitir();$('hata').textContent=m;$('hata').hidden=false}
+function durum(m,c){$('durum').textContent=m;$('durum').className=c||''}
+function durumYaz(){
+  if(!S.ws||S.ws.readyState!==1)return durum('Tahtaya bağlanıyor','kotu');
+  if(!S.tahta)return durum('Tahta kapandı, bekleniyor','kotu');
+  const n=S.sonuc.filter(Boolean).length;
+  durum(n===2?(S.oyun?'Oynuyor: '+S.oyun:'Hazır, iki çocuk da görünüyor'):n===1?'Bir çocuk görünüyor':'Çocuklar kadraja girsin',n===2?'iyi':'');
+}
+async function kamera(){
+  if(S.akis)S.akis.getTracks().forEach(t=>t.stop());
+  S.akis=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:S.yon,width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}});
+  $('video').srcObject=S.akis;await $('video').play();
+}
+async function modelAc(){
+  if(S.model)return;
+  if(!window.Pose)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=POSE+'pose.js';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('model'));document.head.append(s)});
+  const m=[];
+  for(let i=0;i<2;i++){const q=new Pose({locateFile:f=>POSE+f});q.setOptions({modelComplexity:0,smoothLandmarks:true,minDetectionConfidence:.55,minTrackingConfidence:.55});q.onResults(r=>{S.sonuc[i]=r.poseLandmarks&&r.poseWorldLandmarks?[r.poseLandmarks,r.poseWorldLandmarks]:null});try{await q.initialize()}catch(e){throw new Error('model')}m.push(q)}
+  S.model=m;
+}
+function baglan(){
+  if(!S.acik)return;
+  const w=S.ws=new WebSocket(location.origin.replace('http','ws')+'/ws?rol=telefon&oda='+S.oda+'&kimlik='+S.kimlik);
+  w.onopen=()=>{S.tahta=true;durumYaz()};
+  w.onmessage=e=>{if(e.data==='pong')return;S.dene=0;const m=JSON.parse(e.data);if(m.tur==='durum'){S.tahta=true;S.oyun=m.oyun}if(m.tur==='tahta')S.tahta=m.acik;durumYaz()};
+  w.onclose=e=>{if(S.ws!==w||!S.acik)return;S.ws=null;
+    if(e.code===4009)return hata('Bu tahtaya başka bir telefon bağlı.');
+    if(e.code===4004&&++S.dene>6)return hata('Bu kodla açık bir tahta yok. Kodu kontrol et.');
+    durumYaz();setTimeout(baglan,1500)};
+}
+setInterval(()=>{if(S.ws&&S.ws.readyState===1)S.ws.send('ping')},20000);
+// Paket: [en*1000, her oyuncu için: var mı, 33 x (x,y, dünya x,y,z, görünürlük)] Int16
+function yolla(en){
+  const w=S.ws;if(!w||w.readyState!==1||w.bufferedAmount>4000||!S.tahta)return;
+  const v=new Int16Array(1+2*199);v[0]=en*1000;let i=1;const k=q=>Math.max(-32767,Math.min(32767,Math.round(q)));
+  for(const s of S.sonuc){if(!s){i+=199;continue}v[i++]=1;for(let n=0;n<33;n++){const p=s[0][n],d=s[1][n];v[i++]=k(p.x*5000);v[i++]=k(p.y*5000);v[i++]=k(d.x*8000);v[i++]=k(d.y*8000);v[i++]=k(d.z*8000);v[i++]=k((p.visibility==null?1:p.visibility)*1000)}}
+  w.send(v.buffer);
+}
+function ciz(vw,vh){
+  const c=$('ust'),x=c.getContext('2d');if(c.width!==vw||c.height!==vh){c.width=vw;c.height=vh}x.clearRect(0,0,vw,vh);
+  x.fillStyle='#fffdf5';x.fillRect(vw/2-vh*.005,0,vh*.01,vh);x.lineCap='round';x.textAlign='center';x.font='800 '+Math.round(vh*.06)+'px "Baloo 2",sans-serif';
+  S.sonuc.forEach((s,n)=>{const x0=n===0?vw/2:0,W=vw/2;x.lineWidth=vh*.012;x.strokeStyle='#2a1a4a';x.fillStyle=RENK[n];x.strokeText(AD[n],x0+W/2,vh*.17);x.fillText(AD[n],x0+W/2,vh*.17);if(!s)return;const p=s[0];
+    x.strokeStyle=RENK[n];x.lineWidth=vh*.014;x.beginPath();for(const[a,b]of CIZ)if(p[a].visibility>.45&&p[b].visibility>.45){x.moveTo(x0+p[a].x*W,p[a].y*vh);x.lineTo(x0+p[b].x*W,p[b].y*vh)}x.stroke();
+    x.fillStyle='#fff';for(let i=11;i<29;i++)if((i<17||i>22)&&p[i].visibility>.45){x.beginPath();x.arc(x0+p[i].x*W,p[i].y*vh,vh*.011,0,7);x.fill()}});
+}
+async function dongu(){
+  const tur=++S.tur,v=$('video'),kesit=[0,1].map(()=>document.createElement('canvas'));let sonYaz=0,kotu=0;
+  while(S.acik&&tur===S.tur){
+    await new Promise(r=>requestAnimationFrame(r));if(v.readyState<2)continue;
+    const vw=v.videoWidth,vh=v.videoHeight,W=320,H=Math.round(W*vh/(vw/2));$('cevir').hidden=vw>vh;
+    try{for(let n=0;n<2;n++){const c=kesit[n];if(c.width!==W||c.height!==H){c.width=W;c.height=H}c.getContext('2d').drawImage(v,n===0?vw/2:0,0,vw/2,vh,0,0,W,H);await S.model[n].send({image:c})}kotu=0}
+    catch(e){console.error(e);if(++kotu>10)return hata('Vücut takibi durdu. Sayfayı yenile.')}
+    if(!S.acik||tur!==S.tur)return;
+    yolla(W/H);ciz(vw,vh);if(performance.now()-sonYaz>400){sonYaz=performance.now();durumYaz()}
+  }
+}
+let kilit;const uyanik=async()=>{try{kilit=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.acik){uyanik();$('video').play().catch(()=>{})}});
+function bitir(){S.acik=false;S.tur++;if(S.akis)S.akis.getTracks().forEach(t=>t.stop());S.akis=null;const w=S.ws;S.ws=null;if(w)w.close(1000);if(kilit)kilit.release().catch(()=>{});if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('cekim').hidden=true;$('giris').hidden=false;$('basla').disabled=false;$('basla').textContent='Bağlan'}
+$('kod').oninput=e=>{const d=e.target.value.replace(/\D/g,'').slice(0,6);e.target.value=d.length>3?d.slice(0,3)+' '+d.slice(3):d};
+$('basla').onclick=async()=>{
+  const k=$('kod').value.replace(/\D/g,'');$('hata').hidden=true;
+  if(k.length!==6){$('hata').textContent='Kod 6 haneli olmalı.';$('hata').hidden=false;return}
+  S.oda=k;S.dene=0;$('basla').disabled=true;$('basla').textContent='Hazırlanıyor';
+  try{
+    if(!navigator.mediaDevices)throw new Error('eski');
+    await kamera();try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}
+    S.acik=true;$('giris').hidden=true;$('cekim').hidden=false;durum('Hazırlanıyor, ilk açılış biraz sürer');uyanik();
+    await modelAc();if(!S.acik)return;baglan();dongu();
+  }catch(e){console.error(e);hata(e.name==='NotAllowedError'?'Kameraya izin vermen gerekiyor. Tekrar bağlanıp izin ver.':e.name==='NotFoundError'?'Bu cihazda kamera bulunamadı.':e.message==='model'?'Takip modeli indirilemedi. İnterneti kontrol et.':'Kamera açılamadı. Sayfayı Chrome ya da Safari ile aç.')}
+};
+$('degis').onclick=async()=>{S.yon=S.yon==='environment'?'user':'environment';try{await kamera()}catch(e){S.yon=S.yon==='environment'?'user':'environment';kamera().catch(()=>hata('Kamera açılamadı.'))}};
+$('kes').onclick=bitir;
+</script>
+</body>
+</html>
