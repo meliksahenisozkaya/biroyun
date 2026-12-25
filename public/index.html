@@ -7,7 +7,7 @@
 <meta name="description" content="Kameranın karşısına geçen iki çocuk için beş hareket oyunu.">
 <link rel="icon" href="gorsel/simge.png">
 <meta name="theme-color" content="#f7a24a">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="/kitap/yazi/baloo.css">
 <style>
 :root {
   color-scheme: light;
@@ -775,12 +775,18 @@ input[type=checkbox] {
 <div id="yukle">Oyun dünyası hazırlanıyor</div>
 <div class="kapi a"></div><div class="kapi b"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+window.addEventListener("error", function() {
+  var y = document.getElementById("yukle");
+  if (y && !y.hidden) y.textContent = window.sebep || "Oyun bu tarayıcıda açılamadı. Chrome ya da Edge'in güncel sürümüyle dene.";
+});
+</script>
+<script src="/kitap/three.min.js"></script>
+<script src="/kitap/qrcode.js"></script>
 <script>
 var _a;
 const $ = (id) => document.getElementById(id);
-const POSE_CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/";
+const POSE_CDN = "/kitap/pose/";
 const N = { kulakL: 7, kulakR: 8, omuzL: 11, omuzR: 12, dirsekL: 13, dirsekR: 14, bilekL: 15, bilekR: 16, kalcaL: 23, kalcaR: 24, dizL: 25, dizR: 26, ayakL: 27, ayakR: 28 };
 const fark = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], orta3 = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 const birim = (a) => {
@@ -1124,7 +1130,13 @@ const Tel = {
 };
 THREE.ColorManagement.legacyMode = false;
 const T = THREE;
-const cizici = new T.WebGLRenderer({ canvas: $("sahne"), antialias: true, powerPreference: "high-performance" });
+let cizici;
+try {
+  cizici = new T.WebGLRenderer({ canvas: $("sahne"), antialias: true, powerPreference: "high-performance" });
+} catch (e) {
+  window.sebep = "Bu tarayıcıda 3B grafik kapalı. Chrome ya da Edge'in güncel sürümüyle aç, olmazsa tarayıcı ayarlarından donanım hızlandırmayı aç.";
+  throw e;
+}
 cizici.outputEncoding = T.sRGBEncoding;
 cizici.setScissorTest(true);
 cizici.shadowMap.enabled = true;

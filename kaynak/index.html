@@ -7,7 +7,7 @@
 <meta name="description" content="Kameranın karşısına geçen iki çocuk için beş hareket oyunu.">
 <link rel="icon" href="gorsel/simge.png">
 <meta name="theme-color" content="#f7a24a">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="/kitap/yazi/baloo.css">
 <style>
 :root{color-scheme:light;--koyu:#2a1a4a;--sol:#ff7a1f;--sag:#1f8fff;--sari:#ffd23f;--ak:#fffdf5}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -121,15 +121,19 @@ body{user-select:none;-webkit-user-select:none}#menu .slogan{margin:clamp(14px,2
 <div id="yukle">Oyun dünyası hazırlanıyor</div>
 <div class="kapi a"></div><div class="kapi b"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+// Bir şey açılmazsa ekranda takılıp kalmak yerine sebebini söyle.
+window.addEventListener('error',function(){var y=document.getElementById('yukle');if(y&&!y.hidden)y.textContent=window.sebep||'Oyun bu tarayıcıda açılamadı. Chrome ya da Edge\'in güncel sürümüyle dene.'});
+</script>
+<script src="/kitap/three.min.js"></script>
+<script src="/kitap/qrcode.js"></script>
 <script>
 /* =====================================================================
    1) VÜCUT TAKİBİ: her oyuncunun kendi takipçisi vardır, kamera yarısını alır.
    Yön kuralı (ayna görünümü): +x oyuncunun sağı, +y yukarı, +z ekrana doğru.
    ===================================================================== */
 const $=id=>document.getElementById(id);
-const POSE_CDN='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/';
+const POSE_CDN='/kitap/pose/';
 const N={kulakL:7,kulakR:8,omuzL:11,omuzR:12,dirsekL:13,dirsekR:14,bilekL:15,bilekR:16,kalcaL:23,kalcaR:24,dizL:25,dizR:26,ayakL:27,ayakR:28};
 const fark=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],orta3=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
 const birim=a=>{const l=Math.hypot(...a)||1;return a.map(q=>q/l)},sinirla=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -259,7 +263,7 @@ const Tel={ws:null,kod:'',bagli:false,istendi:false,son:0,
    2) 3B TEMEL PARÇALAR VE KARAKTERLER
    ===================================================================== */
 THREE.ColorManagement.legacyMode=false;const T=THREE;
-const cizici=new T.WebGLRenderer({canvas:$('sahne'),antialias:true,powerPreference:'high-performance'});cizici.outputEncoding=T.sRGBEncoding;cizici.setScissorTest(true);cizici.shadowMap.enabled=true;cizici.shadowMap.type=T.PCFSoftShadowMap;
+let cizici;try{cizici=new T.WebGLRenderer({canvas:$('sahne'),antialias:true,powerPreference:'high-performance'})}catch(e){window.sebep='Bu tarayıcıda 3B grafik kapalı. Chrome ya da Edge\'in güncel sürümüyle aç, olmazsa tarayıcı ayarlarından donanım hızlandırmayı aç.';throw e}cizici.outputEncoding=T.sRGBEncoding;cizici.setScissorTest(true);cizici.shadowMap.enabled=true;cizici.shadowMap.type=T.PCFSoftShadowMap;
 const GORSEL={"kapak": "gorsel/kapak.jpg", "balon": "gorsel/balon.jpg", "bulut": "gorsel/bulut.jpg", "kosu": "gorsel/kosu.jpg", "meyve": "gorsel/meyve.jpg", "dans": "gorsel/dans.jpg"};const RES={},DOKU={};
 const doku=(ad,no)=>DOKU[ad+no]??=(()=>{const t=new T.Texture(RES[ad]);t.encoding=T.sRGBEncoding;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})();
 const mats={},renk=(c,duz)=>mats[c+(duz||'')]??=duz?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c,roughness:.6});
